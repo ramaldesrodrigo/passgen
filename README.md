@@ -203,7 +203,7 @@ Para testes com cobertura:
 pytest tests/ --cov=app --cov-report=html
 ```
 
-## 🔄 Branchs do Projeto
+## 🔄 Branches do Projeto
 
 - **main**: Branch de produção (versão estável)
 - **production**: Ambiente de produção
