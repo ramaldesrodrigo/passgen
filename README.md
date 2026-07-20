@@ -224,7 +224,7 @@ FLASK_DEBUG=False
 DATABASE_URL=postgresql://user:pass@localhost/passgen_prod
 ```
 
-## 🚨 Boas Práticas de Segurança
+## ⚠️ Boas Práticas de Segurança
 
 1. **Nunca compartilhe sua senha mestra**
 2. **Ative MFA assim que possível**
