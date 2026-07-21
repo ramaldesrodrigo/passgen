@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Registrar - PassGen{% endblock %}
+
+{% block content %}
+<div style="max-width: 400px; margin: 0 auto;">
+    <div class="card">
+        <h1 style="text-align: center; margin-bottom: 2rem; color: #667eea;">📝 Criar Conta</h1>
+        
+        <form id="registerForm">
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" required>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Senha Mestra</label>
+                <input type="password" id="password" name="password" required>
+                <small style="color: #666; display: block; margin-top: 0.5rem;">
+                    ✓ Mínimo 12 caracteres<br>
+                    ✓ Maiúsculas, minúsculas, números e símbolos
+                </small>
+            </div>
+
+            <div class="form-group">
+                <label for="passwordConfirm">Confirme a Senha</label>
+                <input type="password" id="passwordConfirm" name="passwordConfirm" required>
+            </div>
+
+            <div id="alertBox"></div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%;">
+                <span id="btnText">Registrar</span>
+                <span id="spinner" class="spinner" style="display: none; margin-left: 10px;"></span>
+            </button>
+        </form>
+
+        <p style="text-align: center; margin-top: 1rem; color: #666;">
+            Já tem conta? <a href="{{ url_for('auth.login') }}" style="color: #667eea; text-decoration: none; font-weight: bold;">Faça login</a>
+        </p>
+    </div>
+
+    <div class="footer">
+        <p>🔒 Seu cofre de senhas seguro com criptografia AES-256 e MFA</p>
+    </div>
+</div>
+
+<script>
+document.getElementById('registerForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('password').value;
+    const passwordConfirm = document.getElementById('passwordConfirm').value;
+    const alertBox = document.getElementById('alertBox');
+    const spinner = document.getElementById('spinner');
+    const btnText = document.getElementById('btnText');
+    
+    alertBox.innerHTML = '';
+    
+    // Validações básicas
+    if (password !== passwordConfirm) {
+        alertBox.innerHTML = '<div class="alert alert-danger">Senhas não conferem</div>';
+        return;
+    }
+    
+    if (password.length < 12) {
+        alertBox.innerHTML = '<div class="alert alert-danger">Senha deve ter mínimo 12 caracteres</div>';
+        return;
+    }
+    
+    spinner.style.display = 'inline-block';
+    btnText.textContent = 'Registrando...';
+    
+    try {
+        const response = await fetch('{{ url_for("auth.register") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                email,
+                password,
+                password_confirm: passwordConfirm
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            alertBox.innerHTML = '<div class="alert alert-success">Conta criada! Configurando MFA...</div>';
+            setTimeout(() => {
+                window.location.href = data.redirect;
+            }, 1500);
+        } else {
+            alertBox.innerHTML = `<div class="alert alert-danger">${data.message}</div>`;
+        }
+    } catch (error) {
+        alertBox.innerHTML = `<div class="alert alert-danger">Erro: ${error.message}</div>`;
+    } finally {
+        spinner.style.display = 'none';
+        btnText.textContent = 'Registrar';
+    }
+});
+</script>
+{% endblock %}

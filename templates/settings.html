@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block title %}Configurações - PassGen{% endblock %}
+
+{% block content %}
+<div style="max-width: 800px; margin: 0 auto;">
+    <h1 style="color: #667eea; margin-bottom: 2rem;">⚙️ Configurações</h1>
+
+    <div class="card">
+        <h2 style="color: #333; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 2px solid #ddd;">👤 Informações da Conta</h2>
+        <div style="margin-bottom: 1rem;">
+            <strong>Email:</strong>
+            <p style="color: #666;">{{ user.email }}</p>
+        </div>
+        <div style="margin-bottom: 1rem;">
+            <strong>Status MFA:</strong>
+            <p style="color: #666;">
+                {% if user.mfa_enabled %}
+                    <span style="background: #d4edda; color: #155724; padding: 0.3rem 0.8rem; border-radius: 20px;">
+                        ✅ Ativado
+                    </span>
+                {% else %}
+                    <span style="background: #f8d7da; color: #721c24; padding: 0.3rem 0.8rem; border-radius: 20px;">
+                        ❌ Desativado
+                    </span>
+                {% endif %}
+            </p>
+        </div>
+        <div style="margin-bottom: 1rem;">
+            <strong>Último Login:</strong>
+            <p style="color: #666;">
+                {% if user.last_login %}
+                    {{ user.last_login.strftime('%d/%m/%Y %H:%M:%S') }}
+                {% else %}
+                    Nunca fez login
+                {% endif %}
+            </p>
+        </div>
+        <div style="margin-bottom: 1rem;">
+            <strong>Conta Criada:</strong>
+            <p style="color: #666;">{{ user.created_at.strftime('%d/%m/%Y %H:%M:%S') }}</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2 style="color: #333; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 2px solid #ddd;">🔐 Segurança</h2>
+        
+        {% if not user.mfa_enabled %}
+            <div style="background: #fff3cd; padding: 1rem; border-radius: 5px; margin-bottom: 1rem; border-left: 4px solid #ffc107;">
+                <strong style="color: #856404;">⚠️ Recomendação:</strong>
+                <p style="color: #856404; margin-top: 0.5rem;">
+                    Ative a autenticação em dois fatores (MFA) para proteger melhor sua conta.
+                </p>
+                <button class="btn btn-primary" style="margin-top: 1rem;" onclick="setupMFA()">
+                    🔐 Ativar MFA
+                </button>
+            </div>
+        {% else %}
+            <div style="background: #d4edda; padding: 1rem; border-radius: 5px; margin-bottom: 1rem; border-left: 4px solid #28a745;">
+                <strong style="color: #155724;">✅ Autenticação em Dois Fatores:</strong>
+                <p style="color: #155724; margin-top: 0.5rem;">
+                    Sua conta está protegida com MFA (TOTP).
+                </p>
+            </div>
+        {% endif %}
+
+        <div style="margin-bottom: 1rem;">
+            <button class="btn btn-secondary" style="width: 100%;" onclick="viewAuditLogs()">
+                📊 Ver Histórico de Atividades
+            </button>
+        </div>
+    </div>
+
+    <div class="card" style="background: #f8d7da; border: 1px solid #f5c6cb;">
+        <h2 style="color: #721c24; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 2px solid #f5c6cb;">⚠️ Zona de Perigo</h2>
+        
+        <p style="color: #721c24; margin-bottom: 1rem;">
+            Estas ações são irreversíveis. Proceda com cuidado.
+        </p>
+        
+        <button class="btn btn-danger" style="width: 100%;" onclick="changePassword()">
+            🔑 Alterar Senha Mestra
+        </button>
+        
+        <button class="btn btn-danger" style="width: 100%; margin-top: 1rem;" onclick="deleteAccount()">
+            🗑️ Deletar Conta
+        </button>
+    </div>
+</div>
+
+<!-- Modal de Logs de Auditoria -->
+<div id="auditModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; overflow-y: auto;">
+    <div class="card" style="max-width: 800px; margin: 2rem auto; width: 90%;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <h2 style="color: #333;">📊 Histórico de Atividades</h2>
+            <button style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #999;" onclick="closeAuditModal()">✕</button>
+        </div>
+        
+        <div id="auditContent" style="max-height: 500px; overflow-y: auto;">
+            <div style="text-align: center; padding: 2rem;">
+                <div class="spinner"></div>
+                <p style="color: #999; margin-top: 1rem;">Carregando...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function setupMFA() {
+    window.location.href = '{{ url_for("auth.setup_mfa") }}';
+}
+
+function changePassword() {
+    alert('Funcionalidade de alteração de senha em desenvolvimento');
+}
+
+function deleteAccount() {
+    if (!confirm('⚠️ AVISO: Você está prestes a deletar permanentemente sua conta e TODAS as suas senhas armazenadas!\n\nEsta ação é irreversível. Tem certeza?')) {
+        return;
+    }
+    
+    if (!confirm('Tem ABSOLUTA certeza? Digite "SIM" para confirmar.')) {
+        return;
+    }
+    
+    alert('Funcionalidade de deleção de conta em desenvolvimento');
+}
+
+async function viewAuditLogs() {
+    const modal = document.getElementById('auditModal');
+    const content = document.getElementById('auditContent');
+    modal.style.display = 'block';
+    
+    try {
+        const response = await fetch('{{ url_for("user.audit_logs") }}');
+        const data = await response.json();
+        
+        if (data.success && data.logs.length > 0) {
+            let html = '<table style="width: 100%; border-collapse: collapse;">';
+            html += '<tr style="background: #f5f5f5; border-bottom: 2px solid #ddd;">';
+            html += '<th style="padding: 0.8rem; text-align: left;">Ação</th>';
+            html += '<th style="padding: 0.8rem; text-align: left;">Recurso</th>';
+            html += '<th style="padding: 0.8rem; text-align: left;">Status</th>';
+            html += '<th style="padding: 0.8rem; text-align: left;">Data/Hora</th>';
+            html += '</tr>';
+            
+            data.logs.forEach(log => {
+                const status_color = log.status === 'success' ? '#d4edda' : '#f8d7da';
+                const status_text = log.status === 'success' ? '✅' : '❌';
+                html += `<tr style="border-bottom: 1px solid #eee; background: ${status_color};">`;
+                html += `<td style="padding: 0.8rem;">${log.action}</td>`;
+                html += `<td style="padding: 0.8rem; color: #666;">${log.resource || '—'}</td>`;
+                html += `<td style="padding: 0.8rem;">${status_text} ${log.status}</td>`;
+                html += `<td style="padding: 0.8rem; color: #666;">${new Date(log.created_at).toLocaleString('pt-BR')}</td>`;
+                html += '</tr>';
+            });
+            
+            html += '</table>';
+            content.innerHTML = html;
+        } else {
+            content.innerHTML = '<p style="text-align: center; color: #999; padding: 2rem;">Sem registros de atividade</p>';
+        }
+    } catch (error) {
+        content.innerHTML = `<p style="color: #c82333; padding: 2rem;">Erro ao carregar logs: ${error.message}</p>`;
+    }
+}
+
+function closeAuditModal() {
+    document.getElementById('auditModal').style.display = 'none';
+}
+
+// Fechar modal com ESC
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        closeAuditModal();
+    }
+});
+</script>
+{% endblock %}

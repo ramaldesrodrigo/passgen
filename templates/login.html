@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}Login - PassGen{% endblock %}
+
+{% block content %}
+<div style="max-width: 400px; margin: 0 auto;">
+    <div class="card">
+        <h1 style="text-align: center; margin-bottom: 2rem; color: #667eea;">🔐 PassGen</h1>
+        
+        <form id="loginForm">
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" required>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Senha Mestra</label>
+                <input type="password" id="password" name="password" required>
+            </div>
+
+            <div id="mfaGroup" class="form-group" style="display: none;">
+                <label for="mfaToken">Código MFA (autenticador)</label>
+                <input type="text" id="mfaToken" name="mfaToken" maxlength="6" pattern="[0-9]{6}" placeholder="000000">
+            </div>
+
+            <div id="alertBox"></div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%;">
+                <span id="btnText">Entrar</span>
+                <span id="spinner" class="spinner" style="display: none; margin-left: 10px;"></span>
+            </button>
+        </form>
+
+        <p style="text-align: center; margin-top: 1rem; color: #666;">
+            Não tem conta? <a href="{{ url_for('auth.register') }}" style="color: #667eea; text-decoration: none; font-weight: bold;">Registre-se</a>
+        </p>
+    </div>
+
+    <div class="footer">
+        <p>🔒 Seu cofre de senhas seguro com criptografia AES-256 e MFA</p>
+    </div>
+</div>
+
+<script>
+document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('password').value;
+    const mfaToken = document.getElementById('mfaToken').value;
+    const alertBox = document.getElementById('alertBox');
+    const spinner = document.getElementById('spinner');
+    const btnText = document.getElementById('btnText');
+    
+    alertBox.innerHTML = '';
+    spinner.style.display = 'inline-block';
+    btnText.textContent = 'Entrando...';
+    
+    try {
+        const response = await fetch('{{ url_for("auth.login") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                email,
+                password,
+                mfa_token: mfaToken
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (response.status === 401 && data.message === 'MFA requerido') {
+            document.getElementById('mfaGroup').style.display = 'block';
+            document.getElementById('mfaToken').focus();
+            alertBox.innerHTML = '<div class="alert alert-info">Digite seu código MFA</div>';
+        } else if (data.success) {
+            alertBox.innerHTML = '<div class="alert alert-success">Login realizado! Redirecionando...</div>';
+            setTimeout(() => {
+                window.location.href = data.redirect;
+            }, 1000);
+        } else {
+            alertBox.innerHTML = `<div class="alert alert-danger">${data.message}</div>`;
+        }
+    } catch (error) {
+        alertBox.innerHTML = `<div class="alert alert-danger">Erro: ${error.message}</div>`;
+    } finally {
+        spinner.style.display = 'none';
+        btnText.textContent = 'Entrar';
+    }
+});
+</script>
+{% endblock %}

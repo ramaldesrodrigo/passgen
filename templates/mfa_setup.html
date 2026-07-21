@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}Configurar MFA - PassGen{% endblock %}
+
+{% block content %}
+<div style="max-width: 600px; margin: 0 auto;">
+    <div class="card">
+        <h1 style="text-align: center; margin-bottom: 2rem; color: #667eea;">🔐 Configurar Autenticação em Dois Fatores</h1>
+        
+        <div style="background: #f0f4ff; padding: 1rem; border-radius: 5px; margin-bottom: 2rem;">
+            <p style="color: #333; margin-bottom: 0.5rem;">
+                <strong>⚠️ Importante:</strong> A autenticação em dois fatores protege sua conta.
+            </p>
+            <p style="color: #666; font-size: 0.9rem;">
+                Você precisará de um aplicativo autenticador como Google Authenticator, Authy ou Microsoft Authenticator.
+            </p>
+        </div>
+
+        <div style="text-align: center; margin-bottom: 2rem;">
+            <h3 style="margin-bottom: 1rem; color: #333;">1️⃣ Escaneie o código QR</h3>
+            <img src="{{ qr_code }}" alt="QR Code MFA" style="max-width: 300px; border: 2px solid #667eea; border-radius: 10px; padding: 1rem; background: white;">
+        </div>
+
+        <form id="mfaForm">
+            <div class="form-group">
+                <label for="mfaToken">2️⃣ Digite o código de 6 dígitos</label>
+                <input type="text" id="mfaToken" name="mfaToken" maxlength="6" pattern="[0-9]{6}" placeholder="000000" style="font-size: 1.5rem; text-align: center; font-weight: bold;" required>
+            </div>
+
+            <div id="alertBox"></div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%;">
+                <span id="btnText">Confirmar MFA</span>
+                <span id="spinner" class="spinner" style="display: none; margin-left: 10px;"></span>
+            </button>
+        </form>
+    </div>
+
+    <div class="card" style="background: #fff3cd; border: 1px solid #ffeeba;">
+        <h3 style="color: #856404; margin-bottom: 1rem;">⚡ Códigos de Recuperação</h3>
+        <p style="color: #856404; margin-bottom: 1rem;">
+            <strong>Guarde estes códigos em um local seguro!</strong> Você pode usá-los se perder acesso ao seu autenticador.
+        </p>
+        <div style="background: white; padding: 1rem; border-radius: 5px; font-family: monospace; word-break: break-all; max-height: 200px; overflow-y: auto;">
+            {% for code in recovery_codes %}
+                <div style="padding: 0.5rem 0; border-bottom: 1px solid #eee;">{{ code }}</div>
+            {% endfor %}
+        </div>
+        <button type="button" class="btn btn-secondary" style="width: 100%; margin-top: 1rem;" onclick="copyCodes()">
+            📋 Copiar Códigos
+        </button>
+    </div>
+</div>
+
+<script>
+function copyCodes() {
+    const codes = Array.from(document.querySelectorAll('.code-item')).map(el => el.textContent).join('\n');
+    const recoveryText = {% for code in recovery_codes %}"{{ code }}\n" + {% endfor %}"";
+    navigator.clipboard.writeText(recoveryText).then(() => {
+        alert('✅ Códigos de recuperação copiados para a área de transferência!');
+    });
+}
+
+document.getElementById('mfaForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const token = document.getElementById('mfaToken').value;
+    const alertBox = document.getElementById('alertBox');
+    const spinner = document.getElementById('spinner');
+    const btnText = document.getElementById('btnText');
+    
+    alertBox.innerHTML = '';
+    spinner.style.display = 'inline-block';
+    btnText.textContent = 'Confirmando...';
+    
+    try {
+        const response = await fetch('{{ url_for("auth.setup_mfa") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ token })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            alertBox.innerHTML = '<div class="alert alert-success">✅ MFA configurado com sucesso! Redirecionando...</div>';
+            setTimeout(() => {
+                window.location.href = data.redirect;
+            }, 1500);
+        } else {
+            alertBox.innerHTML = `<div class="alert alert-danger">❌ ${data.message}</div>`;
+        }
+    } catch (error) {
+        alertBox.innerHTML = `<div class="alert alert-danger">Erro: ${error.message}</div>`;
+    } finally {
+        spinner.style.display = 'none';
+        btnText.textContent = 'Confirmar MFA';
+    }
+});
+</script>
+{% endblock %}

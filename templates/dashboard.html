@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - PassGen{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <div>
+            <h1 style="color: #667eea; margin-bottom: 0.5rem;">👋 Bem-vindo, {{ user.email }}</h1>
+            <p style="color: #666;">Você tem <strong>{{ password_count }}</strong> senha(s) armazenada(s)</p>
+        </div>
+        <button class="btn btn-primary" onclick="location.href='{{ url_for('password.add_password') }}'" style="padding: 1rem 2rem; font-size: 1.1rem;">
+            ➕ Adicionar Nova Senha
+        </button>
+    </div>
+
+    <div style="margin-bottom: 1.5rem;">
+        <input type="text" id="searchBox" placeholder="🔍 Buscar por título, usuário ou URL..." style="width: 100%;">
+    </div>
+
+    {% if passwords %}
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse;">
+                <thead>
+                    <tr style="background: #f5f5f5; border-bottom: 2px solid #ddd;">
+                        <th style="padding: 1rem; text-align: left; color: #333;">Título</th>
+                        <th style="padding: 1rem; text-align: left; color: #333;">Usuário</th>
+                        <th style="padding: 1rem; text-align: left; color: #333;">Categoria</th>
+                        <th style="padding: 1rem; text-align: left; color: #333;">URL</th>
+                        <th style="padding: 1rem; text-align: center; color: #333;">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for pwd in passwords %}
+                        <tr style="border-bottom: 1px solid #eee; transition: background 0.3s ease;" onmouseover="this.style.background='#f9f9f9'" onmouseout="this.style.background='white'">
+                            <td style="padding: 1rem;">
+                                <strong style="color: #333;">{{ pwd.title }}</strong>
+                            </td>
+                            <td style="padding: 1rem; color: #666;">{{ pwd.username }}</td>
+                            <td style="padding: 1rem;">
+                                <span style="background: #e8f0ff; color: #667eea; padding: 0.3rem 0.8rem; border-radius: 20px; font-size: 0.85rem;">
+                                    {{ pwd.category }}
+                                </span>
+                            </td>
+                            <td style="padding: 1rem; color: #666; word-break: break-all;">
+                                {% if pwd.url %}
+                                    <a href="{{ pwd.url }}" target="_blank" style="color: #667eea; text-decoration: none;">Abrir →</a>
+                                {% else %}
+                                    <span style="color: #999;">—</span>
+                                {% endif %}
+                            </td>
+                            <td style="padding: 1rem; text-align: center;">
+                                <button class="btn btn-primary" style="padding: 0.5rem 1rem; font-size: 0.9rem; margin-right: 0.5rem;" onclick="viewPassword({{ pwd.id }})">
+                                    👁️ Ver
+                                </button>
+                                <button class="btn btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.9rem; margin-right: 0.5rem;" onclick="editPassword({{ pwd.id }})">
+                                    ✏️ Editar
+                                </button>
+                                <button class="btn btn-danger" style="padding: 0.5rem 1rem; font-size: 0.9rem;" onclick="deletePassword({{ pwd.id }})">
+                                    🗑️ Deletar
+                                </button>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div style="text-align: center; padding: 3rem; background: #f9f9f9; border-radius: 10px;">
+            <h2 style="color: #999; margin-bottom: 1rem;">📭 Nenhuma senha armazenada</h2>
+            <p style="color: #666; margin-bottom: 1.5rem;">Comece adicionando sua primeira senha para protegê-la</p>
+            <button class="btn btn-primary" onclick="location.href='{{ url_for('password.add_password') }}'" style="padding: 1rem 2rem;">
+                ➕ Adicionar Primeira Senha
+            </button>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Modal de Visualização -->
+<div id="viewModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center;">
+    <div class="card" style="max-width: 400px; width: 90%;">
+        <h2 style="color: #667eea; margin-bottom: 1rem;">🔐 Visualizar Senha</h2>
+        <div style="background: #f9f9f9; padding: 1rem; border-radius: 5px; margin-bottom: 1rem; word-break: break-all;">
+            <strong>Senha:</strong>
+            <div style="font-family: monospace; color: #667eea; font-weight: bold; margin-top: 0.5rem; font-size: 1.2rem;" id="passwordDisplay">••••••••</div>
+        </div>
+        <div style="display: flex; gap: 1rem;">
+            <button class="btn btn-primary" style="flex: 1;" onclick="copyPassword()">
+                📋 Copiar
+            </button>
+            <button class="btn btn-secondary" style="flex: 1;" onclick="closeViewModal()">
+                Fechar
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentPasswordId = null;
+let copyTimeout = null;
+
+async function viewPassword(passwordId) {
+    try {
+        const response = await fetch(`{{ url_for('password.view_password', password_id=0) }}`.replace('/0/', `/${passwordId}/`));
+        const data = await response.json();
+        
+        if (data.success) {
+            currentPasswordId = passwordId;
+            document.getElementById('passwordDisplay').textContent = data.password;
+            document.getElementById('viewModal').style.display = 'flex';
+        } else {
+            alert('Erro: ' + data.message);
+        }
+    } catch (error) {
+        alert('Erro ao visualizar senha: ' + error.message);
+    }
+}
+
+function closeViewModal() {
+    document.getElementById('viewModal').style.display = 'none';
+    document.getElementById('passwordDisplay').textContent = '••••••••';
+}
+
+async function copyPassword() {
+    const password = document.getElementById('passwordDisplay').textContent;
+    if (password === '••••••••') return;
+    
+    try {
+        await navigator.clipboard.writeText(password);
+        const btn = event.target;
+        const originalText = btn.textContent;
+        btn.textContent = '✅ Copiado!';
+        
+        clearTimeout(copyTimeout);
+        copyTimeout = setTimeout(() => {
+            btn.textContent = originalText;
+        }, 2000);
+    } catch (error) {
+        alert('Erro ao copiar: ' + error.message);
+    }
+}
+
+function editPassword(passwordId) {
+    // TODO: Implementar edição
+    alert('Funcionalidade de edição em desenvolvimento');
+}
+
+async function deletePassword(passwordId) {
+    if (!confirm('Tem certeza que deseja deletar esta senha? Esta ação não pode ser desfeita.')) {
+        return;
+    }
+    
+    try {
+        const response = await fetch(`{{ url_for('password.delete_password', password_id=0) }}`.replace('/0/', `/${passwordId}/`), {
+            method: 'DELETE'
+        });
+        const data = await response.json();
+        
+        if (data.success) {
+            alert('✅ Senha deletada com sucesso');
+            location.reload();
+        } else {
+            alert('Erro: ' + data.message);
+        }
+    } catch (error) {
+        alert('Erro ao deletar: ' + error.message);
+    }
+}
+
+// Busca de senhas
+document.getElementById('searchBox').addEventListener('input', function() {
+    const searchTerm = this.value.toLowerCase();
+    const rows = document.querySelectorAll('tbody tr');
+    
+    rows.forEach(row => {
+        const text = row.textContent.toLowerCase();
+        row.style.display = text.includes(searchTerm) ? '' : 'none';
+    });
+});
+
+// Fechar modal com ESC
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        closeViewModal();
+    }
+});
+</script>
+{% endblock %}
