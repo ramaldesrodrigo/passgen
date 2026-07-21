@@ -67,7 +67,7 @@
         </div>
     {% else %}
         <div style="text-align: center; padding: 3rem; background: #f9f9f9; border-radius: 10px;">
-            <h2 style="color: #999; margin-bottom: 1rem;">📭 Nenhuma senha armazenada</h2>
+            <h2 style="color: #999; margin-bottom: 1rem;">🗃️ Nenhuma senha armazenada</h2>
             <p style="color: #666; margin-bottom: 1.5rem;">Comece adicionando sua primeira senha para protegê-la</p>
             <button class="btn btn-primary" onclick="location.href='{{ url_for('password.add_password') }}'" style="padding: 1rem 2rem;">
                 ➕ Adicionar Primeira Senha
@@ -82,7 +82,7 @@
         <h2 style="color: #667eea; margin-bottom: 1rem;">🔐 Visualizar Senha</h2>
         <div style="background: #f9f9f9; padding: 1rem; border-radius: 5px; margin-bottom: 1rem; word-break: break-all;">
             <strong>Senha:</strong>
-            <div style="font-family: monospace; color: #667eea; font-weight: bold; margin-top: 0.5rem; font-size: 1.2rem;" id="passwordDisplay">••••••••</div>
+            <div style="font-family: monospace; color: #667eea; font-weight: bold; margin-top: 0.5rem; font-size: 1.2rem;" id="passwordDisplay">•••••••••</div>
         </div>
         <div style="display: flex; gap: 1rem;">
             <button class="btn btn-primary" style="flex: 1;" onclick="copyPassword()">
@@ -118,12 +118,12 @@ async function viewPassword(passwordId) {
 
 function closeViewModal() {
     document.getElementById('viewModal').style.display = 'none';
-    document.getElementById('passwordDisplay').textContent = '••••••••';
+    document.getElementById('passwordDisplay').textContent = '•••••••••';
 }
 
 async function copyPassword() {
     const password = document.getElementById('passwordDisplay').textContent;
-    if (password === '••••••••') return;
+    if (password === '•••••••••') return;
     
     try {
         await navigator.clipboard.writeText(password);
